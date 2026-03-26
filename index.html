@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Numara Üretici PRO</title>
+
+<!-- Icons -->
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+<!-- Toastr -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+<style>
+body {
+    margin:0;
+    font-family: Arial;
+    background: linear-gradient(135deg,#141e30,#243b55);
+    color:white;
+    text-align:center;
+}
+.container { margin-top:80px; }
+
+input, select {
+    padding:10px;
+    border-radius:8px;
+    border:none;
+    margin:10px;
+}
+
+button {
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    background:#00a8ff;
+    color:white;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+}
+button:hover { background:#0097e6; }
+
+.num-item {
+    background:#2f3640;
+    margin:8px auto;
+    padding:10px;
+    width:350px;
+    border-radius:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.hidden { display:none; }
+
+.downloads button {
+    margin:5px;
+    background:#44bd32;
+}
+.downloads button:hover {
+    background:#4cd137;
+}
+</style>
+</head>
+
+<body>
+
+<div id="login" class="container">
+    <h1>?? Giriş</h1>
+    <input type="password" id="keyInput" placeholder="Key gir">
+    <br>
+    <button onclick="checkKey()">Giriş</button>
+</div>
+
+<div id="app" class="container hidden">
+    <h1>?? Numara Üretici PRO</h1>
+
+    <select id="count">
+        <option value="1">1</option>
+        <option value="5">5</option>
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+    </select>
+
+    <br>
+
+    <button onclick="generateNumbers()">
+        <span class="material-icons">autorenew</span> Üret
+    </button>
+
+    <div class="downloads">
+        <button onclick="downloadTXT()">TXT</button>
+        <button onclick="downloadCSV()">CSV</button>
+        <button onclick="downloadSQL()">SQL</button>
+    </div>
+
+    <div id="numbers"></div>
+</div>
+
+<script>
+// Basit hash (key gizlemek için)
+function hash(str){
+    let h=0;
+    for(let i=0;i<str.length;i++){
+        h = Math.imul(31,h)+str.charCodeAt(i)|0;
+    }
+    return h;
+}
+
+// hashlenmiş key
+const correctHash = hash("muhammerparlak7723");
+
+let generated = [];
+
+function checkKey(){
+    let input = document.getElementById("keyInput").value;
+    if(hash(input) === correctHash){
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        toastr.success("Giriş başarılı");
+    } else {
+        toastr.error("Hatalı key!");
+    }
+}
+
+const operators = {
+    "53": "Turkcell",
+    "54": "Vodafone",
+    "55": "Türk Telekom"
+};
+
+function generateNumbers(){
+    const count = document.getElementById("count").value;
+    const container = document.getElementById("numbers");
+    container.innerHTML="";
+    generated=[];
+
+    for(let i=0;i<count;i++){
+        let prefix = Math.floor(Math.random()*3)+53; // 53-55
+        let operator = operators[prefix];
+
+        let middle = Math.floor(100+Math.random()*900);
+        let end = Math.floor(1000+Math.random()*9000);
+
+        let num = `+90 ${prefix}${Math.floor(Math.random()*10)} ${middle} ${end}`;
+
+        generated.push({num, operator});
+
+        let div = document.createElement("div");
+        div.className="num-item";
+
+        let span = document.createElement("span");
+        span.innerText = `${num} (${operator})`;
+
+        let btn = document.createElement("button");
+        btn.innerHTML='<span class="material-icons">content_copy</span>';
+        btn.onclick=()=>{
+            navigator.clipboard.writeText(num);
+            toastr.info("Kopyalandı");
+        };
+
+        div.appendChild(span);
+        div.appendChild(btn);
+        container.appendChild(div);
+    }
+
+    toastr.success("Numaralar üretildi");
+}
+
+// DOWNLOADS
+function downloadFile(content, filename){
+    let blob = new Blob([content], {type:"text/plain"});
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+}
+
+// TXT
+function downloadTXT(){
+    let text = generated.map(x=>`${x.num} - ${x.operator}`).join("\n");
+    downloadFile(text,"numaralar.txt");
+}
+
+// CSV
+function downloadCSV(){
+    let text = "Number,Operator\n" + generated.map(x=>`${x.num},${x.operator}`).join("\n");
+    downloadFile(text,"numaralar.csv");
+}
+
+// SQL
+function downloadSQL(){
+    let text = "INSERT INTO numbers (number, operator) VALUES\n";
+    text += generated.map(x=>`('${x.num}','${x.operator}')`).join(",\n")+";";
+    downloadFile(text,"numaralar.sql");
+}
+</script>
+
+</body>
+</html>
